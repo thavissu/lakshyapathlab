@@ -215,6 +215,19 @@
                     </div>
                 </div>
 
+                <!-- Department Quick Jump & View Mode Bar -->
+                <div class="pt-2 border-t border-green-100 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                    <div id="departmentChipsBar" class="flex flex-wrap items-center gap-1.5"></div>
+                    <div class="inline-flex rounded-xl border border-green-300 bg-green-50 p-0.5 shrink-0 self-start lg:self-auto">
+                        <button type="button" id="viewDeptBtn" onclick="setDirectoryViewMode('DEPT')" class="px-3 py-1 rounded-lg text-[11px] font-extrabold bg-green-700 text-white transition">
+                            By Department
+                        </button>
+                        <button type="button" id="viewGridBtn" onclick="setDirectoryViewMode('GRID')" class="px-3 py-1 rounded-lg text-[11px] font-extrabold text-green-950 hover:bg-white transition">
+                            Flat Grid
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Alphabetical A-Z Quick Filter Bar -->
                 <div class="pt-2 border-t border-green-100">
                     <div class="flex items-center justify-between mb-1.5">
@@ -229,7 +242,7 @@
 
     <!-- 4. COMPLETE SINGLE BLOOD TESTS DIRECTORY GRID -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
-        <div id="fullTestsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+        <div id="fullTestsGrid" class="space-y-6"></div>
 
         <!-- Empty Search State -->
         <div id="emptyStateBox" class="hidden bg-white rounded-2xl border-2 border-dashed border-green-300 p-10 text-center space-y-3">
@@ -886,6 +899,52 @@
         const CART_STORAGE_KEY = 'lpl_selected_cart';
         const selectedTestsMap = new Map();
         let activeLetter = 'ALL';
+        let directoryViewMode = 'DEPT';
+
+        const DEPARTMENT_META = {
+            Routine: {
+                title: 'Routine, Hematology & Immunology Department',
+                hindi: 'रूटीन, हीमैटोलॉजी एवं इम्यूनोलॉजी',
+                icon: 'fa-droplet',
+                badgeClass: 'bg-emerald-100 text-emerald-900 border-emerald-300'
+            },
+            Thyroid: {
+                title: 'Endocrinology, Thyroid & Hormones Department',
+                hindi: 'थायरॉयड एवं हार्मोन विभाग',
+                icon: 'fa-sliders',
+                badgeClass: 'bg-purple-100 text-purple-900 border-purple-300'
+            },
+            Diabetes: {
+                title: 'Diabetes & Metabolic Panel Department',
+                hindi: 'डायबिटीज एवं शुगर विभाग',
+                icon: 'fa-cubes-stacked',
+                badgeClass: 'bg-sky-100 text-sky-900 border-sky-300'
+            },
+            Organ: {
+                title: 'Liver, Kidney & Cardiac Markers Department',
+                hindi: 'लिवर, किडनी एवं हार्ट विभाग',
+                icon: 'fa-heart-pulse',
+                badgeClass: 'bg-rose-100 text-rose-900 border-rose-300'
+            },
+            Vitamins: {
+                title: 'Vitamins, Minerals & Iron Studies Department',
+                hindi: 'विटामिन्स एवं मिनरल्स विभाग',
+                icon: 'fa-capsules',
+                badgeClass: 'bg-amber-100 text-amber-900 border-amber-300'
+            },
+            Fever: {
+                title: 'Microbiology, Fever, Serology & Culture Department',
+                hindi: 'फीवर, कल्चर एवं इंफेक्शन विभाग',
+                icon: 'fa-viruses',
+                badgeClass: 'bg-orange-100 text-orange-900 border-orange-300'
+            },
+            Urine: {
+                title: 'Clinical Pathology, Urine & Stool Department',
+                hindi: 'यूरिन एवं स्टूल जांच विभाग',
+                icon: 'fa-vial',
+                badgeClass: 'bg-teal-100 text-teal-900 border-teal-300'
+            }
+        };
 
         function escapeAttr(str) {
             return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -940,13 +999,66 @@
 
         function resetAllFilters() {
             activeLetter = 'ALL';
+            directoryViewMode = 'DEPT';
             document.getElementById('rateSearchInput').value = '';
             document.getElementById('rateCategorySelect').value = 'ALL';
             document.getElementById('rateFastingSelect').value = 'ALL';
             document.getElementById('rateSortSelect').value = 'AZ';
             document.getElementById('activeLetterLabel').textContent = 'All Letters';
+            syncViewModeButtons();
+            buildDepartmentChipsBar();
             buildAlphabetBar();
             renderFullDirectory();
+        }
+
+        function setDirectoryViewMode(mode) {
+            directoryViewMode = mode;
+            syncViewModeButtons();
+            renderFullDirectory();
+        }
+
+        function syncViewModeButtons() {
+            const deptBtn = document.getElementById('viewDeptBtn');
+            const gridBtn = document.getElementById('viewGridBtn');
+            if (!deptBtn || !gridBtn) return;
+            if (directoryViewMode === 'DEPT') {
+                deptBtn.className = 'px-3 py-1 rounded-lg text-[11px] font-extrabold bg-green-700 text-white transition';
+                gridBtn.className = 'px-3 py-1 rounded-lg text-[11px] font-extrabold text-green-950 hover:bg-white transition';
+            } else {
+                gridBtn.className = 'px-3 py-1 rounded-lg text-[11px] font-extrabold bg-green-700 text-white transition';
+                deptBtn.className = 'px-3 py-1 rounded-lg text-[11px] font-extrabold text-green-950 hover:bg-white transition';
+            }
+        }
+
+        function selectDepartmentFilter(catKey) {
+            const select = document.getElementById('rateCategorySelect');
+            if (select) select.value = catKey;
+            buildDepartmentChipsBar();
+            renderFullDirectory();
+            if (catKey !== 'ALL') {
+                const sec = document.getElementById(`dept-${catKey}`);
+                if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function buildDepartmentChipsBar() {
+            const bar = document.getElementById('departmentChipsBar');
+            if (!bar) return;
+            const currentCat = document.getElementById('rateCategorySelect')?.value || 'ALL';
+            const keys = ['ALL', ...Object.keys(DEPARTMENT_META)];
+
+            bar.innerHTML = keys.map((key) => {
+                const isActive = currentCat === key;
+                const count = key === 'ALL'
+                    ? SINGLE_TESTS_DB.length
+                    : SINGLE_TESTS_DB.filter((t) => t.cat === key).length;
+                const label = key === 'ALL' ? 'All Departments' : key;
+                return `
+                    <button type="button" onclick="selectDepartmentFilter('${key}')" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold transition border ${isActive ? 'bg-red-600 text-white border-red-700 shadow-2xs' : 'bg-white text-green-950 border-green-200 hover:bg-green-50'}">
+                        ${label} <span class="opacity-80">(${count})</span>
+                    </button>
+                `;
+            }).join('');
         }
 
         function toggleTestSelection(name, price) {
@@ -1038,6 +1150,7 @@
             else if (sort === 'PRICE_DESC') list.sort((a, b) => b.price - a.price);
 
             document.getElementById('directoryCountBadge').textContent = `Showing ${list.length} of ${SINGLE_TESTS_DB.length} Tests`;
+            buildDepartmentChipsBar();
 
             if (!list.length) {
                 grid.innerHTML = '';
@@ -1046,7 +1159,8 @@
             }
 
             emptyBox.classList.add('hidden');
-            grid.innerHTML = list.map((t) => {
+
+            const renderCard = (t) => {
                 const isSelected = selectedTestsMap.has(t.name);
                 const isFasting = t.fasting.toLowerCase().includes('fasting') && !t.fasting.toLowerCase().startsWith('no');
                 return `
@@ -1056,7 +1170,7 @@
                                 <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-green-100 text-green-800">${escapeHtml(t.cat)}</span>
                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isFasting ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-600'}">${escapeHtml(t.fasting)}</span>
                             </div>
-                            <h2 class="font-bold text-xs sm:text-sm text-slate-900 mt-2 leading-snug">${escapeHtml(t.name)}</h2>
+                            <h3 class="font-bold text-xs sm:text-sm text-slate-900 mt-2 leading-snug">${escapeHtml(t.name)}</h3>
                         </div>
                         <div class="flex items-center justify-between pt-2 border-t border-green-100">
                             <span class="font-display font-black text-base text-green-900">₹${t.price.toLocaleString('en-IN')}</span>
@@ -1066,7 +1180,47 @@
                         </div>
                     </div>
                 `;
+            };
+
+            if (directoryViewMode === 'GRID') {
+                grid.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">${list.map(renderCard).join('')}</div>`;
+                return;
+            }
+
+            const deptOrder = cat !== 'ALL' ? [cat] : Object.keys(DEPARTMENT_META);
+            const sectionsHtml = deptOrder.map((deptKey) => {
+                const deptTests = list.filter((t) => t.cat === deptKey);
+                if (!deptTests.length) return '';
+                const meta = DEPARTMENT_META[deptKey] || {
+                    title: `${deptKey} Department`,
+                    hindi: '',
+                    icon: 'fa-flask-vial',
+                    badgeClass: 'bg-green-100 text-green-900 border-green-300'
+                };
+                return `
+                    <section id="dept-${escapeAttr(deptKey)}" class="scroll-mt-24 bg-white/80 rounded-2xl border-2 border-green-200 p-4 sm:p-5 space-y-3.5 shadow-2xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-green-200">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-green-700 text-white flex items-center justify-center shrink-0">
+                                    <i class="fa-solid ${meta.icon} text-base"></i>
+                                </div>
+                                <div>
+                                    <h2 class="font-display font-black text-base sm:text-lg text-green-950 leading-tight">${escapeHtml(meta.title)}</h2>
+                                    ${meta.hindi ? `<p class="text-[11px] font-bold text-slate-600">${escapeHtml(meta.hindi)}</p>` : ''}
+                                </div>
+                            </div>
+                            <span class="text-xs font-extrabold px-3 py-1 rounded-full border ${meta.badgeClass}">
+                                ${deptTests.length} Tests
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                            ${deptTests.map(renderCard).join('')}
+                        </div>
+                    </section>
+                `;
             }).join('');
+
+            grid.innerHTML = sectionsHtml;
         }
 
         function showToast(msg) {
@@ -1086,6 +1240,8 @@
             document.getElementById('rateFastingSelect').value = 'ALL';
             document.getElementById('rateSortSelect').value = 'AZ';
             document.getElementById('activeLetterLabel').textContent = 'All Letters';
+            syncViewModeButtons();
+            buildDepartmentChipsBar();
             buildAlphabetBar();
             syncCartTray();
             renderFullDirectory();
